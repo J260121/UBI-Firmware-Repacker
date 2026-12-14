@@ -1,1 +1,8 @@
 __pycache__/
+*.pyc
+工作目录/
+安装包缓存/
+dist/
+build/
+*.log
+*.bin

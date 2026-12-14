@@ -1,0 +1,102 @@
+UBI Firmware Repacker 2.1.4-full（基于原作者 GPL-3.0-or-later 源码修改）
+
+本版本只改了 rootfs_workspace.py：把“解包”从“仅提取 Windows 可编辑条目”
+改成“完全解包”：
+  * 所有普通文件/目录原样落盘；
+  * 符号链接、字符/块设备、fifo 写成 **可见的占位文本文件**
+    （type=... / target=... / major=... / minor=...），不再隐藏进 JSON；
+  * Windows 不允许的文件名用 %XX 编码改名，并在 rootfs-project.json 记录原名；
+  * 二次打包时按清单和占位文件完整还原（含符号链接/设备节点）。
+
+其它模块（firmware.py、ubi.py、app.py、squashfs_config.py 等）未改动，
+保持原程序的识别、校验、FIT/DTB、配置注入等功能。
+
+2.2 Wi-Fi 处理方式（“导出设置”中的两个单选框，替代原来的“从文件夹二次打包…”按钮）：
+
+  * 修复wifi（默认）：沿用原程序的 Wi-Fi 固件修复逻辑，只补齐/替换与 SoC 不匹配的
+    固件文件，开源或闭源驱动保持原样。
+  * 剔除wifi：卸载 Wi-Fi 专用软件包（kmod-mt76*/kmod-mt79xx*/kmod-mt_wifi、
+    wpad/hostapd、wireless-regdb 等），删除 /lib/firmware 下的 MT79xx Wi-Fi 固件、
+    /lib/modules 下的 Wi-Fi 内核模块、/etc/config/wireless、/etc/wireless、
+    /etc/modules.d 中的 Wi-Fi 模块项以及 wpad 启动项；导入固件和生成固件时
+    都会跳过 Wi-Fi 修复，保证输出固件不再加载 Wi-Fi。
+
+  两种方式都可随时切换，切换后立即处理并重建 rootfs。
+
+2.3 体积上限：
+
+  * 导入固件与生成固件统一按最大 450 MiB 根文件系统处理；
+  * NAND sysupgrade TAR 重打包后超过源分区表声明的容量、但不超过 450 MiB 时，
+    只给出警告并继续生成，请自行确认目标分区实际空间。
+  * 应用自定义 DTS/迁移导出时，输出超过目标 UBI 分区声明容量但根文件系统不超过
+    450 MiB 时同样只警告并继续。
+
+2.7 NAND 容量自适应与命名：
+
+  * 根文件系统 + 内核在 95–200 MiB 之间时，自动把目标 NAND 布局改为 256 MiB（UBI 自动铺满）；
+  * 200–450 MiB 时自动改为 512 MiB；
+  * 生成文件名增加 NAND 容量段：型号-闪存-容量MB-wifi|nowifi-MD5.bin，
+    例如 oray_x1-pro-nand-256MB-wifi-<md5>.bin。
+
+2.8 在线安装包批量下载：
+
+  * “已安装记录”支持多选，双击或点“下载并安装”会按记录里的发布地址重新解析，
+    批量下载该版本所有与固件架构/包格式匹配的安装包（不再只装一个文件）；
+  * 包格式按源固件区分：opkg 固件只取 .ipk，apk 固件只取 .apk；
+  * apk 资源先按文件名里的架构后缀过滤，下载后再按包内架构复核；
+  * 在线记录按来源地址合并：package / version / arch / download 都是去重后的数组，
+    历史记录可直接复用并批量重装；
+  * 支持 GitHub 发布里的整包软件源 *.tar.gz（如 Nikki）：自动选择与固件架构/版本
+    匹配的压缩包，解出其中的 .ipk/.apk 后批量安装；
+  * 记录保存 last_used_at，历史列表“最后使用时间”按本地时间显示到秒；
+  * 批量安装合并为一次 rootfs 重建，ipk 缺失依赖仍会自动补齐。
+
+2.4 闪存识别与输出命名：
+
+  * 自动从 FIT / DTS 识别 eMMC / NAND / NOR，显示在设备信息中；应用或修改 DTS/FDT 后
+    会重新识别闪存类型；
+  * 输出文件名统一为「型号-闪存-wifi|nowifi-MD5.bin」，factory / ubi 输出在闪存类型后
+    追加 factory / ubi；
+  * 有后台任务运行时，“安装 .ipk / github安装 / 卸载所选 / 刷新”按钮禁用，后台线程继续运行。
+
+2.5 安装包升级与去重：
+
+  * 安装 .ipk / github安装 时按包名去重，只安装最新版本；
+  * 固件中已有同名包：新版自动覆盖（先移除旧版文件再安装），相同版本或更旧版本跳过；
+  * 架构兼容：aarch64_generic 可用于 aarch64_cortex-a53 等具体 aarch64 目标，
+    通用前缀包可用于具体变体目标；kmod-* 仍要求完全匹配；
+  * 安装后自动检查并补齐缺失依赖（沿用备用软件源逻辑）；
+  * 25.12+ 的 apk 固件包（APK v3/ADB 容器）暂不支持内置安装，需要 apk-tools 才能正确维护
+    /lib/apk/db 与 scripts.tar.gz；检测到 apk 固件时会禁用安装/卸载按钮并提示。
+
+2.6 apk（25.12+）本地安装（实验性）：
+
+  * 支持安装本地 .apk（APK v3 / ADB 容器）：写入普通文件、目录、符号链接、设备占位，
+    自动启用包内 /etc/init.d 服务；
+  * 维护 /lib/apk/db/installed（包记录与文件校验）和 /etc/apk/world；
+  * 同名包按版本覆盖，相同/更旧版本跳过；
+  * 不执行包内 post-install 脚本，apk 依赖不会自动下载（需固件已内置）。
+
+Windows x64 构建说明（Python 3.12 或 3.13 均可）：
+
+  pip install PyInstaller==6.22.3
+  # 本源码已带 vendor/PySquashfsImage、vendor/ubireader；
+  # shims/ 提供 lzallright / lzo / zstandard / cryptography 的最小替代，
+  # 其中 LZO/ZSTD 通过 ctypes 调用 sqfs-tools 里的 liblzo2-2.dll / libzstd.dll。
+  py -m PyInstaller --onefile --noconsole --noupx ^
+      --add-data "repacker-source.zip;." ^
+      --add-data "sqfs-tools;sqfs-tools" ^
+      --add-data "dts-tools;dts-tools" ^
+      --paths . --paths vendor --paths shims ^
+      --collect-submodules ubireader --collect-submodules PySquashfsImage ^
+      --hidden-import lzallright --hidden-import lzo --hidden-import zstandard ^
+      --hidden-import cryptography ^
+      --name UBI-Firmware-Repacker-x64-full app.py
+
+sqfs-tools/ 与 dts-tools/ 来自原程序（squashfs-tools-ng 1.3.2 Windows 版、
+MSYS2 dtc 1.8.1），许可证见 licenses/。
+
+已知限制：
+  * shims/cryptography 只保证导入；FIT 的 RSA 签名校验、加密 UBIFS 不可用；
+  * 未内置 zstandard/lz4 的 Python 扩展，但 squashfs 的压缩/解压由 sqfs-tools 完成，
+    UBIFS 的 LZO/ZSTD 通过 DLL 解压，常见镜像不受影响。

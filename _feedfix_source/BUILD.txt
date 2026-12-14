@@ -1,0 +1,7 @@
+UBI Firmware Repacker 2.1.4, GPL-3.0-or-later. See licenses/ubi_reader-0.8.16.dist-info for the GPL text.
+
+Windows x64, Python 3.13. Install PyInstaller==6.21.0 ubi_reader==0.8.16 PySquashfsImage==0.9.0.
+The source release for squashfs-tools-ng is included. Its original Windows package and bundled compression library sources are at https://infraroot.at/pub/squashfs/windows/. Place sqfs2tar.exe, tar2sqfs.exe and the DLLs from that Windows package in sqfs-tools.
+Place the MSYS2 UCRT64 dtc.exe (dtc 1.8.1-1) and libyaml-0-2.dll (libyaml 0.2.5-2) in dts-tools. The source releases, licenses, and MSYS2 package recipes/patches are included.
+From this directory with repacker-source.zip in place run:
+  py -m PyInstaller --onefile --noconsole --noupx --add-data repacker-source.zip:. --add-data sqfs-tools:sqfs-tools --add-data dts-tools:dts-tools --name UBI-Firmware-Repacker-x64 app.py

@@ -1,0 +1,10 @@
+/dts-v1/;
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+    compatible = "test,board", "mediatek,mt7986a";
+    model = "test";
+    consys@10000000 { reg = <0x10000000 0x1000>; compatible = "mediatek,mt7981-consys"; };
+    pcie@11280000 { reg = <0x11280000 0x1000>; compatible = "mediatek,mt7986-pcie"; };
+    wifi@18000000 { reg = <0x18000000 0x1000>; compatible = "mediatek,mt7981-wmac"; };
+};

@@ -1,0 +1,15 @@
+FAIL
+Traceback (most recent call last):
+  File "app.py", line 749, in worker
+    result=work(lambda line:self.queue.put(("log",line)))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "app.py", line 279, in work
+    selected=stack.enter_context(input_file(path))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "contextlib.py", line 526, in enter_context
+  File "contextlib.py", line 137, in __enter__
+  File "firmware.py", line 231, in input_file
+    with path.open("rb") as file:
+         ^^^^^^^^^^^^^^^
+  File "pathlib.py", line 1013, in open
+FileNotFoundError: [Errno 2] No such file or directory: 'dummy'
