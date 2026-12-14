@@ -2,7 +2,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-root = Path(r"C:\Users\Administrator\Documents\deepseek-harness\default-workspace\uboot-reverse")
+root = Path(__file__).resolve().parent.parent
 src = root / "_feedfix_source"
 unpacked = root / "_feedfix_unpacked"
 build = root / "_feedfix_build"
@@ -19,9 +19,12 @@ for item in src.iterdir():
 for prefix, folder in (("sqfs-tools_", "sqfs-tools"), ("dts-tools_", "dts-tools")):
     target = build / folder
     target.mkdir()
-    for item in unpacked.iterdir():
-        if item.name.startswith(prefix):
-            shutil.copy2(item, target / item.name.removeprefix(prefix))
+    if unpacked.is_dir():
+        for item in unpacked.iterdir():
+            if item.name.startswith(prefix):
+                shutil.copy2(item, target / item.name.removeprefix(prefix))
+    elif (root / folder).is_dir():
+        shutil.copytree(root / folder, target, dirs_exist_ok=True)
 with zipfile.ZipFile(build / "repacker-source.zip", "w", zipfile.ZIP_DEFLATED) as archive:
     skip = {"dist", "build", "_pyinstaller", "sqfs-tools", "dts-tools", "工作目录", "安装包缓存", ".tmp", "__pycache__"}
     for path in build.rglob("*"):
