@@ -8,25 +8,36 @@ Windows GUI tool for unpacking and rebuilding OpenWrt / ImmortalWrt / MediaTek F
 - sysupgrade TAR, factory and raw UBI output
 - DTS/FDT and DTS migration editor synchronization
 - ImmortalWrt / OpenWrt package source auto-detection
-- opkg `.ipk` and apk `.apk` package support
+- opkg `.ipk` and experimental apk `.apk` package support
 - Parallel package downloads with aggregate progress
-- luci-app only filter in package list
+- Package source installation, fuzzy search, multi-select and status filters
 - Automatic firmware naming from the applied DTS model
-- Explicit UBI capacity handling and 80% capacity threshold
+- Explicit UBI capacity handling and automatic UBI growth thresholds
 - Force SSH banner, LAN address and empty root password
 - `固件明细.txt` output with MD5, size, model and installed luci-app packages
 
-## Layout
+## Repository layout
 
 - `_feedfix_source/` - Python source
 - `tools/` - build and test helpers
-- `sqfs-tools/`, `dts-tools/` - external helper binaries
+- `sqfs-tools/`, `dts-tools/` - Windows helper binaries
 - `repacker-source.zip` - packaged source snapshot
+
+## Run
+
+Install Python 3.12, then run from `_feedfix_source`:
+
+```bat
+python app.py
+```
 
 ## Build
 
+Install PyInstaller in the chosen Python environment, then from the repository root:
+
 ```bat
 python tools/prepare_feedfix_build.py
+cd _feedfix_build
 python -m PyInstaller --noconfirm --clean --onefile --noconsole --noupx ^
   --runtime-tmpdir "." ^
   --add-data "repacker-source.zip;." ^
