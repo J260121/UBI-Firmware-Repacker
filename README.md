@@ -1,5 +1,5 @@
 # QQ群 与 闲鱼
-<img src="image/qq-group.png">
+<img src="image  /qq-group.png">
 # UBI Firmware Repacker (sfsk)
 
 Windows GUI tool for unpacking and rebuilding OpenWrt / ImmortalWrt / MediaTek Filogic firmware.
